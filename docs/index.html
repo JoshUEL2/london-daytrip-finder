@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f5f1" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111315" />
+    <meta
+      name="description"
+      content="Same-day return flights from London (STN, LGW, LTN, SEN) across Europe, Great Britain, the Canary Islands, and North Africa. Filter by price, ground time, and airport distance."
+    />
+    <title>London Day-Trip Board</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-row">
+            <svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect x="1" y="1" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.5" />
+              <path d="M5 12.5L15 7.5M15 7.5H10.5M15 7.5V11.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" />
+            </svg>
+            <h1>London Day-Trip Board</h1>
+          </div>
+          <p class="subtitle">
+            Same-day returns from STN, LGW, LTN &amp; SEN &middot;
+            <span id="data-meta">Loading schedule&hellip;</span>
+          </p>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="btn-export" class="btn btn-secondary">Export CSV</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-main">
+      <section class="filters-card" aria-label="Trip filters">
+        <div class="filters-grid">
+          <div class="field field-search">
+            <label for="filter-search">Destination or airport</label>
+            <input
+              type="search"
+              id="filter-search"
+              inputmode="search"
+              enterkeyhint="search"
+              autocomplete="off"
+              autocapitalize="none"
+              autocorrect="off"
+              placeholder="City, country, IATA&hellip;"
+            />
+          </div>
+
+          <div class="field field-range">
+            <div class="label-row">
+              <label for="filter-price">Max price</label>
+              <output id="filter-price-val" for="filter-price" class="mono-num">&pound;50</output>
+            </div>
+            <input
+              type="range"
+              id="filter-price"
+              min="15"
+              max="80"
+              step="1"
+              value="50"
+            />
+          </div>
+
+          <div class="field">
+            <label for="filter-distance">Max airport distance</label>
+            <select id="filter-distance">
+              <option value="">Any distance</option>
+              <option value="30">&le; 30 km (city airports)</option>
+              <option value="50">&le; 50 km</option>
+              <option value="80">&le; 80 km</option>
+              <option value="100">&le; 100 km</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="filter-hours">Min ground time</label>
+            <select id="filter-hours">
+              <option value="4">4+ hours</option>
+              <option value="6" selected>6+ hours</option>
+              <option value="8">8+ hours</option>
+              <option value="10">10+ hours</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="filters-bottom">
+          <div class="toggle-group">
+            <label class="checkbox-label" for="filter-gb">
+              <input type="checkbox" id="filter-gb" checked />
+              <span>Include Great Britain (Scotland / NI)</span>
+            </label>
+            <label class="checkbox-label" for="filter-exact">
+              <input type="checkbox" id="filter-exact" />
+              <span>Exact times only (hide Wizz timetable estimates)</span>
+            </label>
+          </div>
+          <div class="summary-stats" id="summary-stats" aria-live="polite">
+            <span class="stat"><strong id="stat-count" class="mono-num">0</strong> trips</span>
+            <span class="stat-sep" aria-hidden="true">&middot;</span>
+            <span class="stat">Cheapest <strong id="stat-min-price" class="mono-num">&mdash;</strong></span>
+            <span class="stat-sep" aria-hidden="true">&middot;</span>
+            <span class="stat"><strong id="stat-dests" class="mono-num">0</strong> airports</span>
+          </div>
+        </div>
+      </section>
+
+      <details class="live-scan-panel">
+        <summary>
+          <span>Custom Live Browser Scan (Ryanair)</span>
+          <span class="summary-hint">Query Ryanair directly from your browser for custom dates or higher caps</span>
+        </summary>
+        <form id="live-scan-form" class="live-scan-body">
+          <div class="scan-fields">
+            <div class="field">
+              <label for="scan-start">Start date</label>
+              <input type="date" id="scan-start" required />
+            </div>
+            <div class="field">
+              <label for="scan-days">Days</label>
+              <input
+                type="number"
+                id="scan-days"
+                inputmode="numeric"
+                min="1"
+                max="45"
+                value="30"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="scan-max-price">Scan max (&pound;)</label>
+              <input
+                type="number"
+                id="scan-max-price"
+                inputmode="decimal"
+                min="15"
+                max="200"
+                value="50"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="scan-min-hours">Min ground (h)</label>
+              <input
+                type="number"
+                id="scan-min-hours"
+                inputmode="decimal"
+                min="1"
+                max="16"
+                step="0.5"
+                value="6"
+                required
+              />
+            </div>
+            <div class="field field-submit">
+              <button type="submit" id="btn-live-scan" class="btn btn-primary">Run Live Scan</button>
+            </div>
+          </div>
+          <div class="scan-progress-row" id="scan-progress-row" hidden>
+            <progress id="scan-progress" max="100" value="0">0%</progress>
+            <span id="scan-status" class="scan-status" role="status"></span>
+          </div>
+          <p class="scan-note">
+            Note: Live browser scans run directly against Ryanair&rsquo;s public fare-finder API
+            (exact flight times included). Wizz Air fares are loaded from the scheduled 6-hourly
+            snapshot because Wizz Air&rsquo;s endpoints block direct browser requests.
+          </p>
+        </form>
+      </details>
+
+      <section class="results-section" aria-labelledby="trips-caption">
+        <div id="sort-status" role="status" class="sr-only"></div>
+        <div id="empty-state" class="empty-state" hidden>
+          <p id="empty-message">No trips match your current filters.</p>
+          <button type="button" id="btn-reset-filters" class="btn btn-secondary">Reset filters</button>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="trips-caption" class="table-wrapper" id="table-wrapper">
+          <table id="trips-table">
+            <caption id="trips-caption" class="sr-only">
+              Same-day return flights from London airports
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" data-type="text">
+                  <button type="button" commandfor="trips-table" command="--sort" aria-description="Sortable">
+                    Date
+                    <svg class="sort-icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                      <path class="sort-up" d="M6 2L9.5 5.5H2.5L6 2Z" fill="currentColor" />
+                      <path class="sort-down" d="M6 10L2.5 6.5H9.5L6 10Z" fill="currentColor" />
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" data-type="number" aria-sort="ascending" class="col-num">
+                  <button type="button" commandfor="trips-table" command="--sort" aria-description="Sortable">
+                    Price
+                    <svg class="sort-icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                      <path class="sort-up" d="M6 2L9.5 5.5H2.5L6 2Z" fill="currentColor" />
+                      <path class="sort-down" d="M6 10L2.5 6.5H9.5L6 10Z" fill="currentColor" />
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" data-type="number" class="col-num">
+                  <button type="button" commandfor="trips-table" command="--sort" aria-description="Sortable">
+                    Ground
+                    <svg class="sort-icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                      <path class="sort-up" d="M6 2L9.5 5.5H2.5L6 2Z" fill="currentColor" />
+                      <path class="sort-down" d="M6 10L2.5 6.5H9.5L6 10Z" fill="currentColor" />
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" data-type="text">
+                  <button type="button" commandfor="trips-table" command="--sort" aria-description="Sortable">
+                    Route
+                    <svg class="sort-icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                      <path class="sort-up" d="M6 2L9.5 5.5H2.5L6 2Z" fill="currentColor" />
+                      <path class="sort-down" d="M6 10L2.5 6.5H9.5L6 10Z" fill="currentColor" />
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col">Outbound</th>
+                <th scope="col">Inbound</th>
+                <th scope="col" data-type="text">
+                  <button type="button" commandfor="trips-table" command="--sort" aria-description="Sortable">
+                    Destination
+                    <svg class="sort-icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                      <path class="sort-up" d="M6 2L9.5 5.5H2.5L6 2Z" fill="currentColor" />
+                      <path class="sort-down" d="M6 10L2.5 6.5H9.5L6 10Z" fill="currentColor" />
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" data-type="number" class="col-num">
+                  <button type="button" commandfor="trips-table" command="--sort" aria-description="Sortable">
+                    Distance
+                    <svg class="sort-icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                      <path class="sort-up" d="M6 2L9.5 5.5H2.5L6 2Z" fill="currentColor" />
+                      <path class="sort-down" d="M6 10L2.5 6.5H9.5L6 10Z" fill="currentColor" />
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" data-type="text">
+                  <button type="button" commandfor="trips-table" command="--sort" aria-description="Sortable">
+                    Carrier
+                    <svg class="sort-icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                      <path class="sort-up" d="M6 2L9.5 5.5H2.5L6 2Z" fill="currentColor" />
+                      <path class="sort-down" d="M6 10L2.5 6.5H9.5L6 10Z" fill="currentColor" />
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col">Notes</th>
+                <th scope="col">Book</th>
+              </tr>
+            </thead>
+            <tbody id="trips-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <p>
+          Prices are indicative one-adult fares from public airline endpoints and change rapidly.
+          Distant secondary airports are flagged from a static lookup table. Always verify bag
+          allowances and Wizz Air schedules before booking.
+        </p>
+        <p>
+          <a href="https://github.com/JoshUEL2/london-daytrip-finder" rel="noopener noreferrer">
+            Source &amp; desktop GUI on GitHub
+          </a>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

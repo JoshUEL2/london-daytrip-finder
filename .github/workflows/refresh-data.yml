@@ -1,0 +1,43 @@
+name: Refresh Flight Data
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-flight-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install scanner dependencies
+        run: pip install --upgrade pip && pip install "httpx>=0.27.0" "airportsdata>=20240101"
+
+      - name: Generate fresh 30-day trip snapshot
+        run: python scripts/generate_web_data.py
+
+      - name: Commit updated trips.json if changed
+        run: |
+          if git diff --quiet docs/data/trips.json; then
+            echo "No changes to docs/data/trips.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data/trips.json
+          git commit -m "chore: refresh flight snapshot [skip ci]"
+          git push

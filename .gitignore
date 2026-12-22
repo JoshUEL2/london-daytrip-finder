@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+build/
+dist/
+*.spec
+daytrip_results/
+.DS_Store
+Thumbs.db
